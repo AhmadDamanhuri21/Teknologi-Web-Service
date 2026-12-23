@@ -1,0 +1,100 @@
+
+services:
+  db:
+    image: mariadb:12.0
+    restart: unless-stopped
+    env_file:
+      - .env.docker
+    environment:
+      MARIADB_DATABASE: wisataku
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?MARIADB_ROOT_PASSWORD harus diatur di .env.docker}
+    ports:
+      - "3307:3306"
+    volumes:
+      - wisataku_db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: "no"
+    env_file:
+      - .env.docker
+    command:
+      - npx
+      - prisma
+      - migrate
+      - deploy
+      - --config
+      - prisma7.config.ts
+    depends_on:
+      db:
+        condition: service_healthy
+
+  service-destinasi:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env.docker
+    command: ["node", "dist/service-destinasi.main.js"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "const s=require('net').connect(5001,'127.0.0.1',()=>{s.end();process.exit(0)});s.on('error',()=>process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  service-reservasi:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env.docker
+    command: ["node", "dist/service-reservasi.main.js"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "const s=require('net').connect(5002,'127.0.0.1',()=>{s.end();process.exit(0)});s.on('error',()=>process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env.docker
+    command: ["node", "dist/main.js"]
+    ports:
+      - "3001:3000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      service-destinasi:
+        condition: service_healthy
+      service-reservasi:
+        condition: service_healthy
+
+volumes:
+  wisataku_db_data:

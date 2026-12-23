@@ -1,0 +1,44 @@
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model Destinasi {
+  id          Int    @id @default(autoincrement())
+  nama        String
+  kategori    String
+  lokasi      String
+  deskripsi   String
+  hargaTiket  Int
+  ratingRata  Float
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  nama         String
+  email        String   @unique
+  passwordHash String?
+  password     String?
+  role         String   @default("wisatawan")
+  createdAt    DateTime @default(now())
+}
+
+model Reservasi {
+  id               Int      @id @default(autoincrement())
+  namaPemesan      String
+  email            String
+  destinasiId      Int
+  tanggalKunjungan DateTime
+  jumlahOrang      Int
+  totalHarga       Int
+  status           String   @default("menunggu")
+  createdAt        DateTime @default(now())
+
+  @@index([destinasiId])
+  @@index([email])
+}
