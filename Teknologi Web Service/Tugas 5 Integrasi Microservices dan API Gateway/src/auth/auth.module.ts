@@ -6,6 +6,7 @@ import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { JwtStrategy } from './jwt.strategy';
 import { RolesGuard } from './roles.guard';
+import { GqlJwtRolesGuard } from './gql-jwt-roles.guard';
 
 import { PrismaModule } from '../prisma/prisma.module';
 
@@ -25,10 +26,13 @@ import { PrismaModule } from '../prisma/prisma.module';
     AuthService,
     JwtStrategy,
     RolesGuard,
+    GqlJwtRolesGuard,
   ],
   exports: [
     AuthService,
     RolesGuard,
+    GqlJwtRolesGuard,
+    JwtModule,
   ],
 })
 export class AuthModule {}

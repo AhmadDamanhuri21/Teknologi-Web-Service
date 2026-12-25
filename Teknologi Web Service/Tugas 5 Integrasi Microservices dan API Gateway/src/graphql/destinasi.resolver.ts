@@ -1,3 +1,4 @@
+﻿import { UseGuards } from '@nestjs/common';
 
 import {
   Args,
@@ -20,6 +21,9 @@ import { DestinasiService } from '../destinasi/destinasi.service';
 import { CreateDestinasiDto } from '../destinasi/dto/create-destinasi.dto';
 import { UpdateDestinasiDto } from '../destinasi/dto/update-destinasi.dto';
 
+import { GqlJwtRolesGuard } from '../auth/gql-jwt-roles.guard';
+import { Roles } from '../auth/roles.decorator';
+
 @Resolver(() => DestinasiType)
 export class DestinasiResolver {
   constructor(
@@ -32,20 +36,18 @@ export class DestinasiResolver {
   }
 
   @Query(() => DestinasiType, { name: 'destinasiById' })
-  findOne(
-    @Args('id', { type: () => Int }) id: number,
-  ) {
+  findOne(@Args('id', { type: () => Int }) id: number) {
     return this.destinasiService.findOne(id);
   }
 
   @Query(() => [DestinasiType], { name: 'cariDestinasi' })
-  cariDestinasi(
-    @Args('kategori') kategori: string,
-  ) {
+  cariDestinasi(@Args('kategori') kategori: string) {
     return this.destinasiService.findByKategori(kategori);
   }
 
   @Mutation(() => DestinasiType, { name: 'createDestinasi' })
+  @UseGuards(GqlJwtRolesGuard)
+  @Roles('admin')
   createDestinasi(
     @Args('nama') nama: string,
     @Args('kategori') kategori: string,
@@ -67,20 +69,18 @@ export class DestinasiResolver {
   }
 
   @Mutation(() => DestinasiType, { name: 'updateDestinasi' })
+  @UseGuards(GqlJwtRolesGuard)
+  @Roles('admin')
   updateDestinasi(
     @Args('id', { type: () => Int }) id: number,
     @Args('nama', { nullable: true }) nama?: string,
     @Args('kategori', { nullable: true }) kategori?: string,
     @Args('lokasi', { nullable: true }) lokasi?: string,
     @Args('deskripsi', { nullable: true }) deskripsi?: string,
-    @Args('hargaTiket', {
-      type: () => Int,
-      nullable: true,
-    }) hargaTiket?: number,
-    @Args('ratingRata', {
-      type: () => Float,
-      nullable: true,
-    }) ratingRata?: number,
+    @Args('hargaTiket', { type: () => Int, nullable: true })
+    hargaTiket?: number,
+    @Args('ratingRata', { type: () => Float, nullable: true })
+    ratingRata?: number,
   ) {
     const data: UpdateDestinasiDto = {};
 
@@ -95,9 +95,9 @@ export class DestinasiResolver {
   }
 
   @Mutation(() => DestinasiType, { name: 'deleteDestinasi' })
-  deleteDestinasi(
-    @Args('id', { type: () => Int }) id: number,
-  ) {
+  @UseGuards(GqlJwtRolesGuard)
+  @Roles('admin')
+  deleteDestinasi(@Args('id', { type: () => Int }) id: number) {
     return this.destinasiService.remove(id);
   }
 

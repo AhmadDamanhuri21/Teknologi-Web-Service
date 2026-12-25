@@ -6,10 +6,12 @@ import { DestinasiController } from './destinasi.controller';
 import { DestinasiService } from './destinasi.service';
 import { DestinasiResolver } from '../graphql/destinasi.resolver';
 import { PrismaModule } from '../prisma/prisma.module';
+import { AuthModule } from '../auth/auth.module';
 
 @Module({
   imports: [
     PrismaModule,
+    AuthModule,
     PassportModule.register({}),
     ClientsModule.register([
       {

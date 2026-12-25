@@ -1,5 +1,4 @@
-
-import { Controller } from '@nestjs/common';
+﻿import { Controller, Logger } from '@nestjs/common';
 import {
   MessagePattern,
   Payload,
@@ -10,29 +9,65 @@ import { CreateReservasiDto } from './dto/create-reservasi.dto';
 
 @Controller()
 export class ServiceReservasiController {
+  private readonly logger = new Logger(ServiceReservasiController.name);
+
   constructor(
     private readonly reservasiService: ReservasiService,
   ) {}
 
   @MessagePattern('reservasi.create')
-  create(@Payload() data: CreateReservasiDto) {
-    return this.reservasiService.create(data);
+  create(
+    @Payload() data: {
+      dto: CreateReservasiDto;
+      userId: number;
+    },
+  ) {
+    this.logger.log(
+      `Pesan reservasi.create diterima: ${JSON.stringify(data)}`,
+    );
+
+    return this.reservasiService.create(
+      data.dto,
+      Number(data.userId),
+    );
   }
 
   @MessagePattern('reservasi.findAll')
   findAll() {
+    this.logger.log('Pesan reservasi.findAll diterima');
     return this.reservasiService.findAll();
   }
 
   @MessagePattern('reservasi.findOne')
-  findOne(@Payload() data: { id: number }) {
-    return this.reservasiService.findOne(Number(data.id));
+  findOne(
+    @Payload() data: {
+      id: number;
+      userId: number;
+      role: string;
+    },
+  ) {
+    this.logger.log(
+      `Pesan reservasi.findOne diterima: ${JSON.stringify(data)}`,
+    );
+
+    return this.reservasiService.findOne(
+      Number(data.id),
+      Number(data.userId),
+      data.role,
+    );
   }
 
   @MessagePattern('reservasi.updateStatus')
   updateStatus(
-    @Payload() data: { id: number; status: string },
+    @Payload() data: {
+      id: number;
+      status: string;
+    },
   ) {
+    this.logger.log(
+      `Pesan reservasi.updateStatus diterima: ${JSON.stringify(data)}`,
+    );
+
     return this.reservasiService.updateStatus(
       Number(data.id),
       data.status,
@@ -41,6 +76,10 @@ export class ServiceReservasiController {
 
   @MessagePattern('reservasi.remove')
   remove(@Payload() data: { id: number }) {
+    this.logger.log(
+      `Pesan reservasi.remove diterima: ${JSON.stringify(data)}`,
+    );
+
     return this.reservasiService.remove(Number(data.id));
   }
 }

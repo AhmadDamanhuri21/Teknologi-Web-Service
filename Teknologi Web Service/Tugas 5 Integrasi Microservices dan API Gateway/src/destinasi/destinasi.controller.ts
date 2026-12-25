@@ -35,7 +35,10 @@ interface Ulasan {
 }
 
 @ApiTags('Destinasi')
-@Controller('destinasi')
+@Controller({
+  path: 'destinasi',
+  version: ['1', '2'],
+})
 export class DestinasiController {
   constructor(
     @Inject('DESTINASI_SERVICE')

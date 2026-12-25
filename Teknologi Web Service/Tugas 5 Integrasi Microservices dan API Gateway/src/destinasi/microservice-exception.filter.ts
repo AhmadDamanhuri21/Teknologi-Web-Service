@@ -1,13 +1,11 @@
-
 import {
   ArgumentsHost,
   Catch,
   ExceptionFilter,
-  HttpException,
   HttpStatus,
 } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
-import { Request, Response } from 'express';
+import { Response } from 'express';
 
 @Catch(RpcException)
 export class MicroserviceExceptionFilter implements ExceptionFilter {

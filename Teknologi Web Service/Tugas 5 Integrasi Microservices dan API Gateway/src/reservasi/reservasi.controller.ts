@@ -1,4 +1,4 @@
-
+﻿
 import {
   Body,
   Controller,
@@ -8,6 +8,9 @@ import {
   Patch,
   Delete,
   Inject,
+  UseGuards,
+  Req,
+  ParseIntPipe,
 } from '@nestjs/common';
 
 import {
@@ -15,15 +18,24 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBody,
+  ApiBearerAuth,
 } from '@nestjs/swagger';
 
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 
 import { CreateReservasiDto } from './dto/create-reservasi.dto';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles } from '../auth/roles.decorator';
 
 @ApiTags('Reservasi')
-@Controller('reservasi')
+@ApiBearerAuth()
+@Controller({
+  path: 'reservasi',
+  version: ['1', '2'],
+})
+@UseGuards(JwtAuthGuard, RolesGuard)
 export class ReservasiController {
   constructor(
     @Inject('RESERVASI_SERVICE')
@@ -31,17 +43,25 @@ export class ReservasiController {
   ) {}
 
   @Post()
+  @Roles('admin', 'wisatawan')
   @ApiOperation({ summary: 'Membuat reservasi wisata' })
   @ApiResponse({ status: 201, description: 'Reservasi berhasil dibuat' })
-  @ApiResponse({ status: 404, description: 'Destinasi tidak ditemukan' })
-  create(@Body() dto: CreateReservasiDto) {
+  @ApiResponse({ status: 401, description: 'Belum login' })
+  create(
+    @Body() dto: CreateReservasiDto,
+    @Req() req: any,
+  ) {
     return firstValueFrom(
-      this.reservasiClient.send('reservasi.create', dto),
+      this.reservasiClient.send('reservasi.create', {
+        dto,
+        userId: req.user.userId,
+      }),
     );
   }
 
   @Get()
-  @ApiOperation({ summary: 'Mendapatkan semua reservasi' })
+  @Roles('admin')
+  @ApiOperation({ summary: 'Mendapatkan semua reservasi (admin)' })
   @ApiResponse({ status: 200, description: 'Daftar reservasi berhasil diambil' })
   findAll() {
     return firstValueFrom(
@@ -50,19 +70,24 @@ export class ReservasiController {
   }
 
   @Get(':id')
+  @Roles('admin', 'wisatawan')
   @ApiOperation({ summary: 'Mendapatkan reservasi berdasarkan ID' })
-  @ApiResponse({ status: 200, description: 'Data reservasi berhasil diambil' })
-  @ApiResponse({ status: 404, description: 'Reservasi tidak ditemukan' })
-  findOne(@Param('id') id: string) {
+  findOne(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() req: any,
+  ) {
     return firstValueFrom(
       this.reservasiClient.send('reservasi.findOne', {
-        id: Number(id),
+        id,
+        userId: req.user.userId,
+        role: req.user.role,
       }),
     );
   }
 
   @Patch(':id/status')
-  @ApiOperation({ summary: 'Memperbarui status reservasi' })
+  @Roles('admin')
+  @ApiOperation({ summary: 'Memperbarui status reservasi (admin)' })
   @ApiBody({
     schema: {
       type: 'object',
@@ -75,27 +100,26 @@ export class ReservasiController {
       required: ['status'],
     },
   })
-  @ApiResponse({ status: 200, description: 'Status reservasi berhasil diperbarui' })
   updateStatus(
-    @Param('id') id: string,
+    @Param('id', ParseIntPipe) id: number,
     @Body() body: { status: string },
   ) {
     return firstValueFrom(
       this.reservasiClient.send('reservasi.updateStatus', {
-        id: Number(id),
+        id,
         status: body.status,
       }),
     );
   }
 
   @Delete(':id')
-  @ApiOperation({ summary: 'Menghapus reservasi' })
-  @ApiResponse({ status: 200, description: 'Reservasi berhasil dihapus' })
-  remove(@Param('id') id: string) {
+  @Roles('admin')
+  @ApiOperation({ summary: 'Menghapus reservasi (admin)' })
+  remove(
+    @Param('id', ParseIntPipe) id: number,
+  ) {
     return firstValueFrom(
-      this.reservasiClient.send('reservasi.remove', {
-        id: Number(id),
-      }),
+      this.reservasiClient.send('reservasi.remove', { id }),
     );
   }
 }
