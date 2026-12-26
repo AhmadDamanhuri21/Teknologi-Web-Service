@@ -1,0 +1,36 @@
+# ------------------------------------------------------
+# THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
+# ------------------------------------------------------
+
+type UlasanType {
+  rating: Int!
+  komentar: String!
+}
+
+type FasilitasType {
+  namaFasilitas: String!
+}
+
+type DestinasiType {
+  id: Int!
+  nama: String!
+  kategori: String!
+  lokasi: String!
+  deskripsi: String!
+  hargaTiket: Int!
+  ratingRata: Float!
+  ulasan(batas: Int): [UlasanType!]!
+  fasilitas: [FasilitasType!]!
+}
+
+type Query {
+  destinasi: [DestinasiType!]!
+  destinasiById(id: Int!): DestinasiType!
+  cariDestinasi(kategori: String!): [DestinasiType!]!
+}
+
+type Mutation {
+  createDestinasi(nama: String!, kategori: String!, lokasi: String!, deskripsi: String!, hargaTiket: Int!, ratingRata: Float!): DestinasiType!
+  updateDestinasi(id: Int!, nama: String, kategori: String, lokasi: String, deskripsi: String, hargaTiket: Int, ratingRata: Float): DestinasiType!
+  deleteDestinasi(id: Int!): DestinasiType!
+}
